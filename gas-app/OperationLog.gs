@@ -17,6 +17,8 @@ const OPERATION_LOG = Object.freeze({
     // open_excel: '「Excelを開く」を押した',
     // save_settings: '設定を保存',
   }),
+  // Chat にも通知する操作のコード。null なら全部（既定）。例：['save_settings']（画面の切替などは記録だけにする）
+  CHAT_OPERATIONS: null,
   // 以下は通常変更しない
   sheetName: '操作ログ',
   headers: ['日時', 'アカウント', '名前', '操作'],
@@ -32,7 +34,10 @@ function recordUserOperation(code) {
   if (email === ACCESS_NOTIFY.ADMIN_EMAIL) return {recorded: false};
   const at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
   const name = ACCESS_NOTIFY.STAFF_NAMES[email] || '';
-  try { notifyOperationToChat_(at, email, name, label); } catch (chatError) { console.error('操作通知に失敗しました。'); }
+  const chatCodes = OPERATION_LOG.CHAT_OPERATIONS;
+  if (!chatCodes || chatCodes.indexOf(String(code)) >= 0) {
+    try { notifyOperationToChat_(at, email, name, label); } catch (chatError) { console.error('操作通知に失敗しました。'); }
+  }
   if (!ACCESS_NOTIFY.LOG_ENABLED) return {recorded: false};
   try {
     const spreadsheetId = ensureAccessLogSpreadsheet_();
