@@ -1,0 +1,11 @@
+<!-- 操作ログ（gas-access-notify スキル）：画面の </body> の前に入れる。
+     記録したいボタン・リンク・タブに data-op="コード" を付けるだけ（コードは OperationTimeline.gs の OPERATIONS に登録）。
+     例：<button data-op="save_settings">保存</button>
+     押されたら返事を待たずにサーバーへ送る（画面の動きは止めない）。 -->
+<script>
+document.addEventListener('click', function (event) {
+  var element = event.target && event.target.closest ? event.target.closest('[data-op]') : null;
+  if (!element || element.disabled || !window.google || !google.script || !google.script.run) return;
+  google.script.run.withFailureHandler(function () {}).recordUserOperation(element.getAttribute('data-op'));
+}, true);
+</script>

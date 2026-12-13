@@ -1,0 +1,10 @@
+local/
+__pycache__/
+*.tmp
+token.json
+apps.json
+state.json
+errors.txt
+viewer/Config.gs
+viewer/.clasp.json
+viewer/.viewer_url

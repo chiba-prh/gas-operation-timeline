@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>操作の流れ</title>
+<style>
+  :root{--ink:#22314a;--muted:#687891;--line:#dfe5ee;--bg:#f4f6fa;--card:#fff;
+    --c-access:#2f6fdc;--c-view:#7a8699;--c-filter:#5b4fd6;--c-handled:#138a4b;--c-file:#0f8b8d;--c-setting:#d9731a;--c-refresh:#8e44ad;--c-export:#8a5a2b;--c-other:#9aa5b5;
+    font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Meiryo",sans-serif;color:var(--ink);background:var(--bg)}
+  *{box-sizing:border-box}body{margin:0}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:20px max(20px,calc((100vw - 980px)/2)) 16px}
+  h1{margin:0 0 4px;font-size:1.4rem}header p{margin:0;color:var(--muted);font-size:.88rem}
+  .demo-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:#fff3cd;color:#8a6100;font-size:.75rem;vertical-align:middle}
+  .apptabs{background:#fff;border-bottom:1px solid var(--line);padding:0 max(20px,calc((100vw - 980px)/2));display:flex;gap:4px;overflow-x:auto}
+  .apptab{font:inherit;font-size:.92rem;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);padding:12px 14px 9px;cursor:pointer;white-space:nowrap}
+  .apptab[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--c-access)}.apptab small{margin-left:6px;color:var(--muted);font-weight:400}.apptab.ng small{color:#c0392b}
+  .appbadge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:#eef2f8;color:var(--muted);font-size:.75rem;font-weight:400;vertical-align:middle}
+  .filters{position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px max(20px,calc((100vw - 980px)/2));display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font:inherit;font-size:.85rem;border:1px solid #c9d2df;background:#fff;color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  select{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid #c9d2df;border-radius:8px;background:#fff}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-left:auto}.legend span{display:inline-flex;align-items:center;gap:4px}
+  .legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  main{max-width:980px;margin:0 auto;padding:18px 20px 60px}
+  .day{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px}.day h2{margin:0;font-size:1.1rem}.day small{color:var(--muted)}
+  .session{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;box-shadow:0 2px 10px #22314a0a;overflow:hidden}
+  .s-head{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #edf0f5;cursor:pointer}
+  .avatar{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700}
+  .s-title{font-weight:700}.s-sub{color:var(--muted);font-size:.84rem;margin-top:2px}
+  .s-tags{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .tag{font-size:.75rem;border-radius:99px;padding:2px 9px;color:#fff;white-space:nowrap}
+  .s-body{padding:6px 18px 12px 18px}.session.collapsed .s-body{display:none}
+  ol.steps{list-style:none;margin:0;padding:0;position:relative}
+  ol.steps li{position:relative;display:grid;grid-template-columns:52px 26px 1fr;align-items:start;min-height:34px;padding:6px 0}
+  ol.steps li .time{color:var(--muted);font-size:.82rem;padding-top:2px;font-variant-numeric:tabular-nums}
+  ol.steps li .dot{position:relative;display:flex;justify-content:center}
+  ol.steps li .dot::before{content:"";position:absolute;top:-6px;bottom:-34px;left:50%;width:2px;margin-left:-1px;background:#dfe5ee}
+  ol.steps li:last-child .dot::before{display:none}
+  ol.steps li .dot b{position:relative;z-index:1;width:14px;height:14px;margin-top:3px;border-radius:50%;background:#fff;border:3px solid var(--c)}
+  ol.steps li.access .dot b,ol.steps li.handled .dot b,ol.steps li.setting .dot b{background:var(--c)}
+  ol.steps li .what{font-size:.93rem;line-height:1.45}ol.steps li .what small{display:inline-block;margin-left:6px;font-size:.72rem;color:var(--c);border:1px solid var(--c);border-radius:99px;padding:0 7px}
+  ol.steps li.repeat .what{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:40px}
+  footer{color:var(--muted);font-size:.78rem;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<header><h1>操作の流れ<span id="demoBadge" class="demo-badge" hidden>架空データ</span></h1><p id="meta">誰が・いつ・どんな順で操作したか</p></header>
+<nav class="apptabs" id="apptabs" role="tablist" aria-label="アプリ"></nav>
+<div class="filters">
+  <div class="chips" id="people" aria-label="人で絞り込み"></div>
+  <select id="period" aria-label="期間"><option value="1">今日</option><option value="7" selected>7日間</option><option value="30">30日間</option><option value="0">すべて</option></select>
+  <div class="legend" id="legend"></div>
+</div>
+<main id="timeline"></main>
+<footer>アクセスログと操作ログ（スプレッドシート）から作成 · 管理者だけが見られるページです</footer>
+<script id="timeline-data" type="application/json"><?!= dataJson ?></script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('timeline-data').textContent);
+  const GAP_MIN = 30; // これ以上あいたら別のまとまり（セッション）にする
+  // ▼ アプリごとに調整する所：操作名（OPERATIONS の文言）→ 色分けの種類。上から順に最初に当たったもの。
+  const CATS = {
+    access: {label: '開いた', color: 'var(--c-access)'},
+    handled: {label: '完了・対応', color: 'var(--c-handled)'},
+    filter: {label: '絞り込み・検索', color: 'var(--c-filter)'},
+    view: {label: '画面の切替', color: 'var(--c-view)'},
+    file: {label: 'ファイルを開く', color: 'var(--c-file)'},
+    setting: {label: '保存・送信', color: 'var(--c-setting)'},
+    refresh: {label: '更新・再取得', color: 'var(--c-refresh)'},
+    export: {label: '出力・印刷', color: 'var(--c-export)'},
+    other: {label: 'その他', color: 'var(--c-other)'},
+  };
+  const RULES = [
+    ['handled', /完了|対応済み|送信済み|対応者|承認/],
+    ['filter', /絞り込み|検索|で「.*」を表示/],
+    ['view', /タブを表示|画面を表示|を表示$/],
+    ['file', /を開く|ダウンロード/],
+    ['export', /CSV|Excel保存|PDF|印刷|出力/],
+    ['setting', /保存|送信|登録|削除/],
+    ['refresh', /再取得|更新|確認|読み直/],
+  ];
+  // ▲ ここまで
+  const category = e => {
+    if (e.kind === 'access') return 'access';
+    const hit = RULES.find(([, pattern]) => pattern.test(e.label));
+    return hit ? hit[0] : 'other';
+  };
+  const text = e => e.kind === 'access' ? (!e.label || e.label === '一覧' || e.label === 'トップ' ? 'システムを開いた' : '「' + e.label + '」を開いた') : e.label;
+  const parse = s => { const m = String(s).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : new Date(s); };
+  const pad = n => String(n).padStart(2, '0');
+  const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dayLabel = d => (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+  const palette = ['#2f6fdc', '#138a4b', '#d9731a', '#8e44ad', '#0f8b8d', '#c0392b', '#5b4fd6', '#8a5a2b'];
+
+  const allEvents = (data.events || []).map(e => Object.assign({}, e, {d: parse(e.t), cat: category(e), who: e.name || e.email.split('@')[0]})).filter(e => !isNaN(e.d));
+  const apps = Array.isArray(data.apps) && data.apps.length ? data.apps : [...new Set(allEvents.map(e => e.app || ''))].map(key => ({key, name: key || 'アプリ'}));
+  const appName = key => (apps.find(a => a.key === key) || {}).name || key;
+  const failed = new Set((data.status || []).filter(s => !s.ok).map(s => s.key));
+  const everyone = [...new Set(allEvents.map(e => e.who))].sort((a, b) => a.localeCompare(b, 'ja'));
+  const colorOf = who => palette[everyone.indexOf(who) % palette.length];
+  // アプリのタブ：1つだけなら出さない。?app= で開いたらそのタブから。
+  let activeApp = apps.length > 1 ? (apps.some(a => a.key === data.selectedApp) ? data.selectedApp : '*') : (apps[0] ? apps[0].key : '*');
+  let events = [], people = [], selected = new Set();
+  const tabsBox = document.getElementById('apptabs');
+  function drawTabs() {
+    tabsBox.hidden = apps.length < 2;
+    const count = key => allEvents.filter(e => key === '*' || e.app === key).length;
+    tabsBox.innerHTML = [{key: '*', name: 'すべて'}].concat(apps).map(a => '<button class="apptab' + (failed.has(a.key) ? ' ng' : '') + '" role="tab" data-app="' + esc(a.key) + '" aria-selected="' + (a.key === activeApp) + '">' + esc(a.name) + '<small>' + (failed.has(a.key) ? '読めません' : count(a.key)) + '</small></button>').join('');
+  }
+  function selectApp(key) {
+    activeApp = key;
+    events = allEvents.filter(e => activeApp === '*' || e.app === activeApp);
+    people = [...new Set(events.map(e => e.who))].sort((a, b) => a.localeCompare(b, 'ja'));
+    selected = new Set(people);
+    drawTabs(); drawPeople(); draw();
+  }
+  tabsBox.addEventListener('click', ev => { const b = ev.target.closest('[data-app]'); if (b) selectApp(b.dataset.app); });
+
+  document.getElementById('demoBadge').hidden = !data.demo;
+  document.getElementById('meta').textContent = '誰が・いつ・どんな順で操作したか · 作成 ' + (data.generatedAt || '-') + (data.days ? ' · 直近' + data.days + '日分' : '');
+  document.getElementById('legend').innerHTML = Object.values(CATS).filter(c => c.label !== 'その他').map(c => '<span><i style="background:' + c.color + '"></i>' + esc(c.label) + '</span>').join('');
+  const peopleBox = document.getElementById('people');
+  const drawPeople = () => {
+    peopleBox.innerHTML = '<button class="chip" data-all aria-pressed="' + (selected.size === people.length) + '">全員</button>' +
+      people.map(p => '<button class="chip" data-who="' + esc(p) + '" aria-pressed="' + (selected.size !== people.length && selected.has(p)) + '">' + esc(p) + '</button>').join('');
+  };
+  peopleBox.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-all')) selected = new Set(people);
+    // 人を押すとその人だけ。同じ人をもう一度押すと全員に戻る。
+    else selected = selected.size === 1 && selected.has(b.dataset.who) ? new Set(people) : new Set([b.dataset.who]);
+    drawPeople(); draw();
+  });
+  document.getElementById('period').addEventListener('change', draw);
+
+  function sessionsOf(list) {
+    const byWho = new Map();
+    list.forEach(e => { const k = (e.app || '') + '|' + e.who; if (!byWho.has(k)) byWho.set(k, []); byWho.get(k).push(e); });
+    const sessions = [];
+    byWho.forEach(items => {
+      let cur = null;
+      items.forEach(e => {
+        if (!cur || (e.d - cur.end) / 60000 > GAP_MIN || dayKey(e.d) !== dayKey(cur.start)) { cur = {who: e.who, app: e.app || '', email: e.email, start: e.d, end: e.d, steps: []}; sessions.push(cur); }
+        cur.steps.push(e); cur.end = e.d;
+      });
+    });
+    return sessions.sort((a, b) => b.start - a.start);
+  }
+
+  function summary(steps) {
+    const count = {};
+    steps.forEach(s => { if (s.cat !== 'access' && s.cat !== 'view') count[s.cat] = (count[s.cat] || 0) + 1; });
+    return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 4)
+      .map(([cat, n]) => '<span class="tag" style="background:' + CATS[cat].color + '">' + esc(CATS[cat].label) + ' ' + n + '</span>').join('');
+  }
+
+  function draw() {
+    const days = +document.getElementById('period').value;
+    const now = new Date(), from = days ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1)) : null;
+    const list = events.filter(e => selected.has(e.who) && (!from || e.d >= from));
+    const box = document.getElementById('timeline');
+    if (!list.length) { box.innerHTML = '<div class="empty">この条件の記録はありません。</div>'; return; }
+    let html = '', lastDay = '';
+    sessionsOf(list).forEach(s => {
+      const key = dayKey(s.start);
+      if (key !== lastDay) {
+        const n = list.filter(e => dayKey(e.d) === key).length;
+        html += '<div class="day"><h2>' + dayLabel(s.start) + '</h2><small>' + n + '件</small></div>'; lastDay = key;
+      }
+      const minutes = Math.round((s.end - s.start) / 60000);
+      const ops = s.steps.filter(e => e.kind === 'op').length;
+      let prev = '';
+      const steps = s.steps.map(e => {
+        const t = text(e), repeat = t === prev; prev = t;
+        return '<li class="' + e.cat + (repeat ? ' repeat' : '') + '" style="--c:' + CATS[e.cat].color + '"><span class="time">' + hm(e.d) + '</span><span class="dot"><b></b></span><span class="what">' + esc(t) + '<small>' + esc(CATS[e.cat].label) + '</small></span></li>';
+      }).join('');
+      html += '<section class="session"><div class="s-head" title="クリックで開閉"><div class="avatar" style="background:' + colorOf(s.who) + '">' + esc(s.who.slice(0, 1)) + '</div>' +
+        '<div><div class="s-title">' + esc(s.who) + '　' + hm(s.start) + (minutes ? '〜' + hm(s.end) : '') + (activeApp === '*' && apps.length > 1 ? '<span class="appbadge">' + esc(appName(s.app)) + '</span>' : '') + '</div>' +
+        '<div class="s-sub">' + (minutes ? minutes + '分間' : '1分未満') + ' · 操作' + ops + '件</div></div>' +
+        '<div class="s-tags">' + summary(s.steps) + '</div></div><div class="s-body"><ol class="steps">' + steps + '</ol></div></section>';
+    });
+    box.innerHTML = html;
+  }
+  document.getElementById('timeline').addEventListener('click', ev => { const h = ev.target.closest('.s-head'); if (h) h.parentElement.classList.toggle('collapsed'); });
+  selectApp(activeApp);
+})();
+</script>
+</body>
+</html>
